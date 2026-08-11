@@ -233,11 +233,13 @@ Deploy tugagach Vercel URL'ini oling — masalan `https://your-frontend.vercel.a
 | Secret | Qayerdan olinadi |
 |---|---|
 | `RENDER_API_KEY` | Render → Account Settings → API Keys |
+| `RENDER_SERVICE_ID` | Render → Dashboard → Service → Settings → **Service ID** (masalan `srv-...`) |
 | `VERCEL_TOKEN` | vercel.com → Account Settings → Tokens |
+| `VERCEL_PROJECT_ID` | Vercel → Project → Settings → General → **Project ID** (masalan `prj_...`) |
 | `BACKEND_URL` | Render servis URL'i |
 | `FRONTEND_URL` | Vercel URL'i |
 
-Shuningdek workflow'da `RENDER_SERVICE_ID` va `VERCEL_PROJECT_ID` (kodda) servislaringizga mos bo'lishi kerak.
+Bu oltita secret'ning **hammasi majburiy** — `RENDER_SERVICE_ID` va `VERCEL_PROJECT_ID` qo'shilmagan bo'lsa, workflow Render/Vercel deploy'larini topa olmaydi va push'dan keyin ~20 daqiqa kutib, so'ng muvaffaqiyatsiz tugaydi.
 
 ## Bosqich 6 — Tekshirish
 

@@ -84,7 +84,9 @@ curl -s https://your-backend.onrender.com/api/categories | head -c 300
 | `RUN_BOT` | Render dashboard | `true` |
 | `VITE_API_BASE_URL` | **Vercel** (Environment Variables, target: Production) | Backend URL — **oxirida `/` bo'lmasin** |
 | `RENDER_API_KEY` | **GitHub Secrets → Actions** | Workflow uchun |
+| `RENDER_SERVICE_ID` | **GitHub Secrets → Actions** | Workflow uchun — Render Service ID (`srv-...`, Dashboard → Service → Settings) |
 | `VERCEL_TOKEN` | **GitHub Secrets → Actions** | Workflow uchun |
+| `VERCEL_PROJECT_ID` | **GitHub Secrets → Actions** | Workflow uchun — Vercel Project ID (`prj_...`, Project → Settings → General) |
 | `BACKEND_URL` | **GitHub Secrets → Actions** | Workflow uchun (backend URL) |
 | `FRONTEND_URL` | **GitHub Secrets → Actions** | Workflow uchun (frontend URL) |
 
