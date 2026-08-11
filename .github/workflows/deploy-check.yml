@@ -1,0 +1,146 @@
+name: Deploy Check
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-check
+  cancel-in-progress: false
+
+env:
+  RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+jobs:
+  render:
+    name: Render (backend + bot)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+      BACKEND_URL: ${{ secrets.BACKEND_URL }}
+    steps:
+      - name: Render deploy holatini kuzatish
+        run: |
+          set -euo pipefail
+          if [ -z "$RENDER_API_KEY" ]; then
+            echo "XATOLIK: RENDER_API_KEY secret'i yo'q"
+            echo "Uni GitHub -> Settings -> Secrets and variables -> Actions -> RENDER_API_KEY ga qo'shing"
+            exit 1
+          fi
+          SHA="${{ github.sha }}"
+          echo "Qidirilmoqda: commit $SHA"
+          for i in $(seq 1 80); do
+            RESP=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" \
+              "https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys?limit=10" || true)
+            DEP=$(echo "$RESP" | jq -c --arg sha "$SHA" \
+              '[.[] | .deploy | select(.commit.id == $sha)] | .[0]' 2>/dev/null || echo null)
+            if [ "$DEP" != "null" ]; then
+              STATUS=$(echo "$DEP" | jq -r .status)
+              DEPID=$(echo "$DEP" | jq -r .id)
+              echo "(${i}) deploy $DEPID -> $STATUS"
+              case "$STATUS" in
+                live)
+                  echo "RENDER OK: deploy $DEPID live"
+                  exit 0
+                  ;;
+                build_failed|deploy_failed|canceled)
+                  echo "RENDER FAIL: deploy $DEPID $STATUS"
+                  echo "Loglar: https://dashboard.render.com/web/${RENDER_SERVICE_ID}"
+                  exit 1
+                  ;;
+              esac
+            else
+              echo "(${i}) push uchun deploy hali topilmadi (webhook kechikishi mumkin)..."
+            fi
+            sleep 15
+          done
+          echo "RENDER FAIL: 20 daqiqa ichida commit $SHA uchun deploy topilmadi"
+          echo "Render avto-deploy sozlanganmi tekshiring: dashboard -> service -> Settings -> Auto Deploy"
+          exit 1
+      - name: Backend health tekshiruvi
+        run: |
+          set -euo pipefail
+          [ -n "$BACKEND_URL" ] || { echo "XATOLIK: BACKEND_URL secret'i yo'q — GitHub Settings -> Secrets and variables -> Actions"; exit 1; }
+          BODY=$(curl -fsS --max-time 30 "$BACKEND_URL/api/health")
+          echo "$BODY"
+          echo "$BODY" | grep -q '"status"[[:space:]]*:[[:space:]]*"ok"' \
+            || { echo "BACKEND FAIL: /api/health 'ok' qaytarmadi"; exit 1; }
+          echo "BACKEND OK: /api/health sog'lom"
+
+  vercel:
+    name: Vercel (frontend + end-to-end)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      BACKEND_URL: ${{ secrets.BACKEND_URL }}
+      FRONTEND_URL: ${{ secrets.FRONTEND_URL }}
+    steps:
+      - name: Vercel deploy holatini kuzatish
+        run: |
+          set -euo pipefail
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "VERCEL_TOKEN secret'i yo'q — Vercel tekshiruvi o'tkazib yuborildi"
+            echo "Uni qo'shish uchun: Vercel -> Account Settings -> Tokens -> Create"
+            exit 0
+          fi
+          SHA="${{ github.sha }}"
+          echo "Qidirilmoqda: commit $SHA (production)"
+          for i in $(seq 1 80); do
+            RESP=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" \
+              "https://api.vercel.com/v6/deployments?projectId=$VERCEL_PROJECT_ID&target=production&limit=50" || true)
+            DEP=$(echo "$RESP" | jq -c --arg sha "$SHA" \
+              '[.deployments[] | select(.meta.githubCommitSha == $sha)] | .[0]' 2>/dev/null || echo null)
+            if [ "$DEP" != "null" ]; then
+              STATE=$(echo "$DEP" | jq -r .readyState)
+              DEP_ID=$(echo "$DEP" | jq -r .uid)
+              echo "(${i}) deploy $DEP_ID -> $STATE"
+              case "$STATE" in
+                READY)
+                  echo "VERCEL OK: deploy $DEP_ID ready"
+                  exit 0
+                  ;;
+                ERROR|CANCELED)
+                  echo "VERCEL FAIL: deploy $DEP_ID $STATE"
+                  echo "Loglar: https://vercel.com/dashboard (deployment build logs)"
+                  exit 1
+                  ;;
+              esac
+            else
+              echo "(${i}) push uchun deploy hali topilmadi (git integratsiya?)..."
+            fi
+            sleep 15
+          done
+          echo "VERCEL FAIL: 20 daqiqa ichida commit $SHA uchun deploy topilmadi"
+          echo "Tekshirish: Vercel -> Project -> Settings -> Git -> Connected Git Repository"
+          exit 1
+      - name: End-to-end (frontend -> backend -> DB)
+        run: |
+          set -euo pipefail
+          if [ -z "$BACKEND_URL" ] || [ -z "$FRONTEND_URL" ]; then
+            echo "XATOLIK: BACKEND_URL / FRONTEND_URL secret'lari yo'q"
+            echo "Qo'shish: GitHub -> Settings -> Secrets and variables -> Actions"
+            exit 1
+          fi
+          HTML=$(curl -fsSL --max-time 30 "$FRONTEND_URL")
+          JS=$(echo "$HTML" | grep -o '/assets/index-[^"]*\.js' | head -1)
+          [ -n "$JS" ] || { echo "E2E FAIL: HTML'dan JS asset topilmadi"; exit 1; }
+          echo "JS asset: $JS"
+          curl -fsSL --max-time 30 "$FRONTEND_URL$JS" -o /tmp/app.js
+          if grep -q 'onrender\.com/' /tmp/app.js; then
+            echo "E2E FAIL: VITE_API_BASE_URL oxirida '/' qolgan ('//api' xatosi xavfi)"
+            exit 1
+          fi
+          grep -qF "${BACKEND_URL%/}" /tmp/app.js \
+            || { echo "E2E FAIL: bundle'da backend URL topilmadi"; exit 1; }
+          CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 "$BACKEND_URL/api/categories")
+          echo "/api/categories -> $CODE"
+          [ "$CODE" = "200" ] || { echo "E2E FAIL: /api/categories 200 emas"; exit 1; }
+          CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 \
+            "$BACKEND_URL/api/products?page=1&page_size=12")
+          echo "/api/products -> $CODE"
+          [ "$CODE" = "200" ] || { echo "E2E FAIL: /api/products 200 emas"; exit 1; }
+          echo "E2E OK: frontend -> backend -> Supabase ishlayapti"

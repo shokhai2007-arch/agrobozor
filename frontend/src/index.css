@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Telegram WebApp theme o'zgaruvchilari uchun fallback qiymatlar (JS orqali runtime'da yangilanadi) */
+  --tg-bg: #F7F5EE;
+  --tg-text: #2B2418;
+  --tg-hint: #8A7F68;
+  --tg-link: #5C8A3A;
+  --tg-button: #5C8A3A;
+  --tg-button-text: #FFFFFF;
+  --tg-secondary-bg: #EDE8D6;
+
+  /* Qatlam/blok ranglari — light default (JS colorScheme bo'yicha dark'da o'zgaradi) */
+  --tg-surface: #FFFFFF;
+  --tg-border: rgba(0, 0, 0, 0.08);
+  --tg-step: rgba(0, 0, 0, 0.10);
+  --tg-overlay-icon: rgba(0, 0, 0, 0.30);
+  --tg-price: #456B29;
+  --tg-skeleton-a: #EDE8D6;
+  --tg-skeleton-b: #F7F5EE;
+}
+
+html, body {
+  overscroll-behavior-y: none;
+  background: var(--tg-bg);
+  color: var(--tg-text);
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.font-display {
+  font-family: 'Fraunces', serif;
+}
+
+/* Skeleton yuklanish animatsiyasi */
+@keyframes shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--tg-skeleton-a) 25%, var(--tg-skeleton-b) 50%, var(--tg-skeleton-a) 75%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+
+/* Focus holatini ko'rinadigan qilish (accessibility) */
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--tg-button);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
