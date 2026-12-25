@@ -19,7 +19,7 @@ export default function ProductCard({ product, onClick }) {
   return (
     <button
       onClick={onClick}
-      className="text-left bg-[var(--tg-surface)] rounded-card overflow-hidden shadow-sm active:scale-[0.98] transition-transform w-full"
+      className="text-left bg-[var(--tg-surface)] rounded-card overflow-hidden border border-[var(--tg-border)] shadow-[0_2px_10px_rgba(51,79,31,0.07)] active:scale-[0.98] transition-transform w-full"
     >
       <div className="relative aspect-[4/3] bg-[var(--tg-surface)]">
         {cover ? (
@@ -48,7 +48,7 @@ export default function ProductCard({ product, onClick }) {
         <p className="text-xs text-[var(--tg-hint)] mt-1">
           {product.volume} {product.unit} &middot; {product.district}
         </p>
-        <p className="mt-2 font-semibold text-[var(--tg-price)]">
+        <p className="mt-2 font-display font-semibold text-[16px] text-[var(--tg-price)]">
           {formatPrice(product.price, product.currency)}
         </p>
       </div>

@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.database import init_db
-from app.routers import products, categories, users
+from app.routers import products, categories, users, stats
 
 _bot_task: asyncio.Task | None = None
 
@@ -47,6 +47,7 @@ app.add_middleware(
 app.include_router(users.router)
 app.include_router(categories.router)
 app.include_router(products.router)
+app.include_router(stats.router)
 
 
 @app.get("/api/health")

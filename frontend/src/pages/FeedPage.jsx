@@ -4,6 +4,7 @@ import { fetchProducts, fetchCategories } from "../api/products";
 import ProductCard from "../components/ProductCard";
 import ProductCardSkeleton from "../components/ProductCardSkeleton";
 import FilterSheet from "../components/FilterSheet";
+import StatsStrip from "../components/StatsStrip";
 import { useTelegram } from "../hooks/useTelegram";
 
 export default function FeedPage() {
@@ -62,12 +63,17 @@ export default function FeedPage() {
 
   return (
     <div className="min-h-screen pb-28">
-      {/* Header */}
-      <header className="px-4 pt-4 pb-3 sticky top-0 z-30 bg-[var(--tg-bg)]/95 backdrop-blur">
-        <h1 className="font-display font-semibold text-2xl text-[var(--tg-text)]">AgroBozor</h1>
-        <p className="text-sm text-[var(--tg-hint)] mt-0.5">Dalada yetishtirilgan mahsulotlar, to'g'ridan-to'g'ri siz uchun</p>
+      {/* Hero sarlavha */}
+      <section className="px-4 pt-5 pb-5 rounded-b-[28px] text-white bg-gradient-to-br from-leaf-700 via-leaf-600 to-leaf-500">
+        <p className="text-[11px] uppercase tracking-[0.14em] text-white/75 font-medium">Fermerdan to'g'ridan-to'g'ri</p>
+        <h1 className="font-display font-semibold text-[28px] leading-tight mt-1">AgroBozor</h1>
+        <p className="text-sm text-white/85 mt-1">Dalada yetishtirilgan mahsulotlar, sizga to'g'ridan-to'g'ri</p>
+        <StatsStrip />
+      </section>
 
-        <div className="mt-3 flex gap-2">
+      {/* Qidiruv va kategoriyalar */}
+      <header className="px-4 pt-3 pb-2 sticky top-0 z-30 bg-[var(--tg-bg)]/95 backdrop-blur">
+        <div className="flex gap-2">
           <div className="flex-1 relative">
             <input
               value={search}
@@ -110,7 +116,7 @@ export default function FeedPage() {
       </header>
 
       {/* Tasma */}
-      <main className="px-4 mt-2">
+      <main className="px-4 mt-3">
         {loading ? (
           <div className="grid grid-cols-2 gap-3">
             {Array.from({ length: 6 }).map((_, i) => <ProductCardSkeleton key={i} />)}

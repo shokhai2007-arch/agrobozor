@@ -7,7 +7,13 @@ import logging
 
 from aiogram import Bot, Dispatcher, Router, F
 from aiogram.filters import CommandStart
-from aiogram.types import Message
+from aiogram.types import (
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    MenuButtonWebApp,
+    Message,
+    WebAppInfo,
+)
 from sqlalchemy import select
 
 from app.config import settings
@@ -25,6 +31,11 @@ async def cmd_start(message: Message):
         "<b>AgroBozor</b> — dehqon, fermer va bog'bonlarni xaridorlar bilan bog'laydigan platforma.\n\n"
         "Mahsulot sotmoqchimisiz yoki sotib olmoqchimisiz — Menu tugmasi orqali ilovani oching:",
         parse_mode="HTML",
+        reply_markup=InlineKeyboardMarkup(
+            inline_keyboard=[[
+                InlineKeyboardButton(text="🌾 AgroBozor'ni ochish", web_app=WebAppInfo(url=settings.WEBAPP_URL))
+            ]]
+        ),
     )
 
 
@@ -57,6 +68,14 @@ async def run_bot():
     bot = Bot(token=settings.BOT_TOKEN)
     dp = Dispatcher()
     dp.include_router(router)
+
+    # Menu tugmasini Mini App'ga ulaymiz (BotFather'da qo'lda sozlash shart emas)
+    try:
+        await bot.set_chat_menu_button(
+            menu_button=MenuButtonWebApp(text="AgroBozor", web_app=WebAppInfo(url=settings.WEBAPP_URL))
+        )
+    except Exception:
+        logging.exception("Menu tugmasini o'rnatib bo'lmadi")
 
     await bot.delete_webhook(drop_pending_updates=True)
     await dp.start_polling(bot)
